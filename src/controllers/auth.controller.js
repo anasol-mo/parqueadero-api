@@ -6,6 +6,7 @@ dotenv.config();
 
 export const login = async (req, res) => {
   try {
+    console.log("BODY RECIBIDO:", req.body);
     const { usuario, password } = req.body;
     if(!usuario || !password) return res.status(400).json({ error: 'Datos incompletos' });
     const [rows] = await db.query('SELECT * FROM usuarios WHERE usuario = ?', [usuario]);
