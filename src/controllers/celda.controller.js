@@ -1,65 +1,37 @@
-import { db } from '../config/db.js';
+import * as celdaService from '../services/celda.service.js';
 
-export const obtenerCeldas = async (req, res) => {
+export const crearCelda = async (req, res, next) => {
   try {
-    const [rows] = await db.query('SELECT * FROM celda');
-    res.json(rows);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al obtener celdas' });
-  }
+    const celda = await celdaService.createCelda(req.body);
+    res.status(201).json(celda);
+  } catch (err) { next(err); }
 };
 
-export const obtenerCelda = async (req, res) => {
+export const listarCeldas = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const [rows] = await db.query('SELECT * FROM celda WHERE id_celda = ?', [id]);
-    if (rows.length === 0) return res.status(404).json({ message: 'Celda no encontrada' });
-    res.json(rows[0]);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al obtener celda' });
-  }
+    const celdas = await celdaService.getCeldas();
+    res.json(celdas);
+  } catch (err) { next(err); }
 };
 
-export const crearCelda = async (req, res) => {
+export const obtenerCelda = async (req, res, next) => {
   try {
-    const { numero_celda, estado } = req.body;
-    const [result] = await db.query(
-      'INSERT INTO celda (numero_celda, estado) VALUES (?, ?)',
-      [numero_celda, estado]
-    );
-    const [rows] = await db.query('SELECT * FROM celda WHERE id_celda = ?', [result.insertId]);
-    res.status(201).json(rows[0]);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al crear celda' });
-  }
+    const celda = await celdaService.getCeldaById(req.params.id);
+    if(!celda) return res.status(404).json({ error: 'Celda no encontrada' });
+    res.json(celda);
+  } catch (err) { next(err); }
 };
 
-export const actualizarCelda = async (req, res) => {
+export const actualizarCelda = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    const { numero_celda, estado } = req.body;
-    await db.query(
-      'UPDATE celda SET numero_celda = ?, estado = ? WHERE id_celda = ?',
-      [numero_celda, estado, id]
-    );
-    const [rows] = await db.query('SELECT * FROM celda WHERE id_celda = ?', [id]);
-    res.json(rows[0]);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al actualizar celda' });
-  }
+    await celdaService.updateCelda(req.params.id, req.body);
+    res.json({ msg: 'Celda actualizada' });
+  } catch (err) { next(err); }
 };
 
-export const eliminarCelda = async (req, res) => {
+export const eliminarCelda = async (req, res, next) => {
   try {
-    const { id } = req.params;
-    await db.query('DELETE FROM celda WHERE id_celda = ?', [id]);
-    res.json({ message: 'Celda eliminada' });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al eliminar celda' });
-  }
+    await celdaService.deleteCelda(req.params.id);
+    res.json({ msg: 'Celda eliminada' });
+  } catch (err) { next(err); }
 };
