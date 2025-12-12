@@ -2,64 +2,62 @@ import { db } from '../config/db.js';
 
 export const obtenerPagos = async (req, res) => {
   try {
-    const [rows] = await db.query('SELECT p.*, r.id_vehiculo FROM pago p JOIN registro r ON p.id_registro = r.id_registro');
+    const [rows] = await db.query('SELECT * FROM pagos');
     res.json(rows);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al obtener pagos' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
 
 export const obtenerPago = async (req, res) => {
   try {
-    const { id } = req.params;
-    const [rows] = await db.query('SELECT * FROM pago WHERE id_pago = ?', [id]);
-    if (rows.length === 0) return res.status(404).json({ message: 'Pago no encontrado' });
+    const [rows] = await db.query('SELECT * FROM pagos WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ error: 'Pago no encontrado' });
     res.json(rows[0]);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al obtener pago' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
 
 export const crearPago = async (req, res) => {
   try {
-    const { id_registro, fecha_pago, valor, metodo } = req.body;
+    const { id_registro, monto, metodo_pago } = req.body;
+
+    if (!id_registro || !monto || !metodo_pago) {
+      return res.status(400).json({ error: 'Datos incompletos' });
+    }
+
     const [result] = await db.query(
-      'INSERT INTO pago (id_registro, fecha_pago, valor, metodo, estado) VALUES (?, ?, ?, ?, ?)',
-      [id_registro, fecha_pago, valor, metodo, 'Pagado']
+      'INSERT INTO pagos (id_registro, monto, metodo_pago, fecha_pago) VALUES (?, ?, ?, NOW())',
+      [id_registro, monto, metodo_pago]
     );
-    const [rows] = await db.query('SELECT * FROM pago WHERE id_pago = ?', [result.insertId]);
-    res.status(201).json(rows[0]);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al crear pago' });
+
+    res.json({ message: 'Pago registrado', id: result.insertId });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
 
 export const actualizarPago = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { fecha_pago, valor, metodo, estado } = req.body;
+    const { monto, metodo_pago } = req.body;
+
     await db.query(
-      'UPDATE pago SET fecha_pago = ?, valor = ?, metodo = ?, estado = ? WHERE id_pago = ?',
-      [fecha_pago, valor, metodo, estado, id]
+      'UPDATE pagos SET monto = ?, metodo_pago = ? WHERE id = ?',
+      [monto, metodo_pago, req.params.id]
     );
-    const [rows] = await db.query('SELECT * FROM pago WHERE id_pago = ?', [id]);
-    res.json(rows[0]);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al actualizar pago' });
+
+    res.json({ message: 'Pago actualizado' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
 
 export const eliminarPago = async (req, res) => {
   try {
-    const { id } = req.params;
-    await db.query('DELETE FROM pago WHERE id_pago = ?', [id]);
+    await db.query('DELETE FROM pagos WHERE id = ?', [req.params.id]);
     res.json({ message: 'Pago eliminado' });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: 'Error al eliminar pago' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
 };
